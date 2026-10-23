@@ -9,7 +9,7 @@
 - tablet10_01_assignment.png  (2560 x 1440) 16:9 10インチタブレット
 - tablet10_02_textbooks.png   (2560 x 1440) 16:9 10インチタブレット
 
-ソース画像: kulms-extension/docs/images/ の拡張機能スクリーンショット
+ソース画像: kulms-extension/docs/images/png/ の拡張機能スクリーンショット
 """
 
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -17,7 +17,7 @@ import numpy as np
 import os
 
 OUTPUT_DIR = os.path.dirname(os.path.abspath(__file__))
-EXT_IMAGES = os.path.join(os.path.dirname(OUTPUT_DIR), "..", "kulms-extension", "docs", "images")
+EXT_IMAGES = os.path.join(os.path.dirname(OUTPUT_DIR), "..", "kulms-extension", "docs", "images", "png")
 
 FONT_BOLD = "/System/Library/Fonts/ヒラギノ角ゴシック W6.ttc"
 FONT_REGULAR = "/System/Library/Fonts/ヒラギノ角ゴシック W4.ttc"
