@@ -1,9 +1,8 @@
 import java.util.Properties
+import org.gradle.api.tasks.Exec
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.compose)
 }
 
 // リリース署名情報は keystore.properties（Git 管理外）から読み込む。
@@ -16,9 +15,51 @@ val keystoreProperties = Properties().apply {
     }
 }
 
+val androidSdk = System.getenv("ANDROID_HOME")
+    ?: System.getenv("ANDROID_SDK_ROOT")
+    ?: "${System.getProperty("user.home")}/Library/Android/sdk"
+val ndkVersionUsed = "27.0.12077973"
+val rustOutput = layout.projectDirectory.dir("src/main/jniLibs")
+val rustBuild = tasks.register<Exec>("buildRust") {
+    group = "rust"
+    description = "Builds the Rust application core for all Android ABIs."
+    workingDir(rootProject.projectDir)
+    inputs.dir(rootProject.file("src"))
+    inputs.file(rootProject.file("Cargo.toml"))
+    inputs.file(rootProject.file("Cargo.lock"))
+    inputs.file(rootProject.file(".cargo/config.toml"))
+    outputs.dir(rustOutput)
+    environment("ANDROID_NDK_HOME", "$androidSdk/ndk/$ndkVersionUsed")
+    environment("ANDROID_HOME", androidSdk)
+    val legacyMacSdk = "/Library/Developer/CommandLineTools/SDKs/MacOSX15.4.sdk"
+    if (file(legacyMacSdk).exists()) {
+        environment("SDKROOT", legacyMacSdk)
+    }
+    environment("MACOSX_DEPLOYMENT_TARGET", "11.0")
+    environment("PATH", "${System.getProperty("user.home")}/.cargo/bin:${System.getenv("PATH")}")
+    doFirst {
+        delete(rustOutput)
+    }
+    commandLine(
+        "${System.getProperty("user.home")}/.cargo/bin/cargo",
+        "ndk",
+        "-t", "arm64-v8a",
+        "-t", "armeabi-v7a",
+        "-t", "x86",
+        "-t", "x86_64",
+        "-o", rustOutput.asFile.absolutePath,
+        "build",
+        "--release"
+    )
+}
+tasks.named("preBuild") {
+    dependsOn(rustBuild)
+}
+
 android {
     namespace = "com.radian0523.kulms_plus_for_android"
     compileSdk = 36
+    ndkVersion = ndkVersionUsed
 
     defaultConfig {
         applicationId = "com.radian0523.kulms_plus_for_android"
@@ -57,19 +98,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
-    buildFeatures {
-        compose = true
-    }
-
     // AAPT はデフォルトで _ で始まるディレクトリ（_locales/ 等）を除外する。
     // kulms-extension/_locales/ を含めるため、_* パターンを除去。
     @Suppress("UnstableApiUsage")
     androidResources {
-        // 後半は kulms-extension の開発用ファイル（node_modules/ や Safari プロジェクト、配布 ZIP 等）を除外
         ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:CVS:thumbs.db:picasa.ini:*~" +
             ":!<dir>node_modules:!<dir>safari:!<dir>docs:!<dir>gas" +
             ":!*.zip:!*.md:!*.sh:!package.json:!bun.lock:!eslint.config.js"
@@ -80,28 +112,21 @@ android {
             assets.srcDirs("src/main/assets", "../../kulms-extension")
         }
     }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+    }
 }
 
 dependencies {
-    implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.androidx.activity.compose)
-
-    implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.androidx.ui)
-    implementation(libs.androidx.ui.graphics)
-    implementation(libs.androidx.ui.tooling.preview)
-    implementation(libs.androidx.material3)
-    implementation(libs.androidx.material.icons.extended)
-
-    implementation(libs.androidx.webkit)
-    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.core)
+    implementation(libs.androidx.activity)
 
     implementation(libs.androidx.camera.core)
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
     implementation(libs.mlkit.barcode.scanning)
-
-    debugImplementation(libs.androidx.ui.tooling)
 }

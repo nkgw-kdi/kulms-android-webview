@@ -22,5 +22,9 @@ local.properties
 *.keystore
 .kotlin
 
+# Rust build output and locally generated JNI libraries
+/target
+/app/src/main/jniLibs
+
 # リリース署名情報（パスワードを含むため絶対にコミットしない）
 keystore.properties

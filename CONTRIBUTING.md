@@ -10,40 +10,55 @@ KULMS+ Android WebView への貢献を歓迎します。
    ```
 2. 拡張機能リポジトリもクローン（同じ親ディレクトリに配置）
    ```bash
-   git clone https://github.com/Radian0523/kulms-extension.git
+   git clone --branch extension-v1.22.0 https://github.com/Radian0523/kulms-extension.git
    ```
-3. Android Studio でプロジェクトを開く
-4. 実機またはエミュレータでビルド・実行（API 26+）
-5. 初回起動時に SSO でログインして動作確認
+3. Rust の Android targets と `cargo-ndk` を導入
+   ```bash
+   rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+   cargo install cargo-ndk --locked
+   ```
+4. JDK 17 と Android SDK 36 / NDK 27 を設定
+5. 実機またはエミュレータでビルド・実行（API 26+）
+   ```bash
+   ./gradlew assembleDebug
+   ```
+6. 初回起動時に SSO でログインして動作確認
 
 ## プロジェクト構成
 
 ```
-data/
-  CredentialStore.kt     # AES/GCM 暗号化によるパスワード保存
-  WebViewManager.kt      # WebView管理 + StorageBridge + ScriptInjector
-ui/
-  LMSWebViewScreen.kt    # LMS表示画面
-  FileViewerActivity.kt  # PDF等のファイル表示・ダウンロード
-  login/                 # ログイン画面
-  theme/                 # テーマ定義
-notification/
-  NotificationHelper.kt  # 通知スケジュール管理
-  NotificationReceiver.kt # アラーム受信 → 通知表示
+src/
+  app.rs             # 画面遷移・ログイン・設定・コマンド処理
+  ui.rs              # ログイン / 設定画面の HTML 生成
+  totp.rs            # TOTP / otpauth URI
+  notifications.rs   # 通知・ショートカット計画
+  platform.rs        # JNI 境界
+  lib.rs             # Native メソッド
+app/src/main/java/
+  MainActivity.java  # WebView シェル
+  Platform.java      # SharedPreferences / HTTP / Keystore 境界
+  SecureStore.java   # AES/GCM 暗号化
+  notification/      # AlarmManager / Notification / Receiver
+  FileHelper.java    # ダウンロードとファイル表示
+  QRCodeScannerActivity.java # CameraX + ML Kit
 ```
 
 ### アーキテクチャのポイント
 
+- アプリの状態・画面・ロジックは Rust が所有する
+- Android の Activity / WebView / Intent などは Java の薄いアダプタだけに残す
 - WebView で LMS を表示し、`kulms-shim.js` で `chrome.storage` API をエミュレート
-- 拡張機能のスクリプト（assignments.js 等）を `assets` からページ完了時に注入
-- `KulmsStorageBridge` が SharedPreferences に永続化し、JS にコールバック返却
-- 課題データ更新時に `NotificationHelper` が AlarmManager で通知をスケジュール
+- 拡張機能のスクリプトを `assets` からページ完了時に注入
+- Rust が通知候補を計算し、Java が AlarmManager で登録する
+- JNI の境界では HTTPS の allowlist と数値 callback ID を検証する
 
 ## コーディング規約
 
+- アプリケーションロジックは Rust に置く
+- Java は Android API との接続だけに使う
 - 外部依存は最小限に
-- Kotlin + Jetpack Compose を使用
-- コルーチンで非同期処理
+- 機密情報をログや JavaScript 文字列へ直接埋め込まない
+- Rust の変更は `cargo test --lib` と `cargo fmt` を通す
 
 ## Pull Request の流れ
 

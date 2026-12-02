@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <application
         android:name=".KULMSApplication"
@@ -19,6 +20,13 @@
 
         <activity
             android:name=".FileViewerActivity"
+            android:exported="false"
+            android:theme="@style/Theme.KULMS" />
+
+        <activity
+            android:name=".QRCodeScannerActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.KULMS" />
 
         <activity
@@ -32,6 +40,12 @@ android:theme="@style/Theme.KULMS">
             </intent-filter>
         </activity>
 
+        <service
+            android:name=".background.AssignmentSyncJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:process=":sync" />
+
         <receiver
             android:name=".notification.NotificationReceiver"
             android:exported="false" />
@@ -41,6 +55,7 @@ android:theme="@style/Theme.KULMS">
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
 
